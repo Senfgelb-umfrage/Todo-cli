@@ -2,7 +2,7 @@
 
 ## Overview
 
-Todo is a small command-line todo list application written in C++. It lets you create and view tasks, remove one or more tasks by index, and save the current list to disk.
+Todo-cli is a small command-line todo list application written in C++. It lets you create and view tasks, remove one or more tasks by index, and save the current list to disk.
 
 The program displays a menu and reads user input from the terminal. Todos are loaded from `data/todos.txt` when the program starts and are saved back to that file when the user selects **Save and Exit**.
 
