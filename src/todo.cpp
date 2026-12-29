@@ -5,6 +5,7 @@
 #include <limits>
 #include <fstream>
 #include <cctype>
+#include <algorithm>
 
 void menu() {
   std::cout << "\nPick an option: \n"
@@ -80,6 +81,43 @@ bool parseInt(const std::string &input, int &value) {
   return true;
 }
 
+bool parseIndices(const std::string &input, std::vector<int> &indices) {
+  indices.clear();
+
+  if (input.empty()) {
+    return false;
+  }
+
+  std::string number;
+  for (std::size_t i = 0; i <= input.size(); ++i) {
+    char character = i < input.size() ? input[i] : ' ';
+
+    if (std::isdigit(static_cast<unsigned char>(character)) || character == '-') {
+      number.push_back(character);
+    } else if (character == ',' || character == ' ' || character == '\t') {
+      if (!number.empty()) {
+        int index = 0;
+        if (!parseInt(number, index)) {
+          indices.clear();
+          return false;
+        }
+        indices.push_back(index);
+        number.clear();
+      }
+
+      if (character == ',' && i + 1 < input.size() && input[i + 1] == ',') {
+        indices.clear();
+        return false;
+      }
+    } else {
+      indices.clear();
+      return false;
+    }
+  }
+
+  return !indices.empty();
+}
+
 bool isBlank(const std::string &text) {
   for (unsigned char character : text) {
     if (!std::isspace(character)) {
@@ -143,20 +181,43 @@ int main() {
       }
 
       viewTodos(todos);
-      std::cout << "\nEnter the index of the todo to remove (0 to " << todos.size() - 1 << "): ";
+      std::cout << "\nEnter the indices of the todos to remove (comma-separated, e.g., 0,2,4): ";
 
-      std::string indexInput;
-      if (!std::getline(std::cin, indexInput)) {
+      std::string indicesInput;
+
+      if (!std::getline(std::cin, indicesInput)) {
         choice = 4;
       } else {
-        int index = 0;
-        if (!parseInt(indexInput, index)) {
-          std::cout << "Invalid index format.\n";
-        } else if (index < 0 || static_cast<std::size_t>(index) >= todos.size()) {
-          std::cout << "Error: Index out of range. Please enter a valid index.\n";
+        std::vector<int> indices;
+        if (!parseIndices(indicesInput, indices)) {
+          std::cout << "Invalid indices format. Please enter valid indices separated by commas.\n";
         } else {
-          std::cout << "Removed: \"" << todos[index] << "\"\n";
-          todos.erase(todos.begin() + index);
+          bool outOfRange = false;
+          for (int index : indices) {
+            if (index < 0 || static_cast<std::size_t>(index) >= todos.size()) {
+              outOfRange = true;
+              break;
+            }
+          }
+
+          if (outOfRange) {
+            std::cout << "Error: One or more indices are out of range. Please enter valid indices.\n";
+          } else {
+            std::vector<int> uniqueIndices = indices;
+            std::sort(uniqueIndices.begin(), uniqueIndices.end());
+            uniqueIndices.erase(
+                std::unique(uniqueIndices.begin(), uniqueIndices.end()),
+                uniqueIndices.end());
+
+            for (int index : uniqueIndices) {
+              std::cout << "Removed: \"" << todos[index] << "\"\n";
+            }
+
+            for (std::size_t i = uniqueIndices.size(); i > 0; --i) {
+              int index = uniqueIndices[i - 1];
+              todos.erase(todos.begin() + index);
+            }
+          }
         }
       }
     }
